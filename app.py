@@ -1,13 +1,20 @@
-from flask import Flask, render_template, request, session, redirect
-from database import consultar_tarefas
-app = Flask(__name__)
-app.secret_key = 'senai' #Chave secreta para a sessão do Flask
 
-from datetime import date
 from flask import Flask, render_template, request, session, redirect, flash
+from datetime import date
 from database import consultar_tarefas, inserir_tarefa
 
-# ---------------------------------------------------------------------------------------------------------------
+app = Flask(__name__)
+app.secret_key = 'senai'
+
+ADMIN_EMAIL = 'flavyl@admin.com'
+ADMIN_SENHA = '12345'
+
+CATEGORIAS = ["Escola", "Trabalho", "Projetos", "Pessoal", "Saúde", "Outros"]
+
+
+# ---------------------------------------------------------
+# Validar tarefa
+# ---------------------------------------------------------
 def validar_tarefa(nome, descricao, categoria, prazo, prioridade):
     erros = []
 
@@ -23,56 +30,106 @@ def validar_tarefa(nome, descricao, categoria, prazo, prioridade):
     if prioridade not in ("ALTA", "MEDIA", "BAIXA"):
         erros.append("Prioridade inválida.")
 
-    # validar o prazo aqui
-# ----------------------------------------------------------------------------------------------------------------
+    try:
+        data_prazo = date.fromisoformat(prazo)
+
+        if data_prazo < date.today():
+            erros.append("Prazo: a data não pode ser no passado.")
+
+    except (ValueError, TypeError):
+        erros.append("Prazo: informe uma data válida.")
+
+    return erros
+
+
+# ---------------------------------------------------------
+# Adicionar tarefa
+# ---------------------------------------------------------
 @app.route("/adicionar", methods=["GET", "POST"])
 def adicionar():
-    if request.method == "GET":
-        return render_template("formulario.html", categorias=CATEGORIAS, dados={}, erros=[])
 
-    # POST: ler o que veio do formulário
+    if request.method == "GET":
+        return render_template(
+            "formulario.html",
+            categorias=CATEGORIAS,
+            dados={},
+            erros=[]
+        )
+
+    # POST: ler os dados do formulário
     nome_tarefa = request.form.get("nome_tarefa", "").strip()
     descricao = request.form.get("descricao", "").strip()
     categoria = request.form.get("categoria", "").strip()
     data_prazo = request.form.get("data_prazo", "")
     prioridade = request.form.get("prioridade", "")
 
-    # validar os campos aqui
-    if inserir_tarefa(nome_tarefa, descricao, categoria, data_prazo, prioridade):
+    # Validar os dados
+    erros = validar_tarefa(
+        nome_tarefa,
+        descricao,
+        categoria,
+        data_prazo,
+        prioridade
+    )
+
+    if erros:
+        return render_template(
+            "formulario.html",
+            categorias=CATEGORIAS,
+            dados=request.form,
+            erros=erros
+        )
+
+    # Salvar tarefa no banco
+    if inserir_tarefa(
+        nome_tarefa,
+        descricao,
+        categoria,
+        data_prazo,
+        prioridade
+    ):
         flash("Tarefa adicionada com sucesso!")
-    else:
-        flash("Não foi possivel salvar. Confira a conexão com o banco.")
         return redirect("/")
 
-ADMIN_EMAIL = 'flavyl@admin.com'
-ADMIN_SENHA = '12345'
-CATEGORIAS = ["Escola", "Trabalho", "Projetos", "Pessoal", "Saúde", "Outros"]
+    else:
+        flash("Não foi possível salvar. Confira a conexão com o banco.")
+        return redirect("/adicionar")
 
-# ----------------------------------------------------------------------------------------------------------------
+
+# ---------------------------------------------------------
+# Página inicial
+# ---------------------------------------------------------
 @app.route("/")
 def home():
     tarefas = consultar_tarefas()
     return render_template("index.html", tarefas=tarefas)
 
-# ----------------------------------------------------------------------------------------------------------------
-@app.route("/login", methods=['GET','POST'])
+
+# ---------------------------------------------------------
+# Login
+# ---------------------------------------------------------
+@app.route("/login", methods=["GET", "POST"])
 def login():
+
     if request.method == "GET":
         return render_template("login.html")
 
-    # POST
-    email = request.form.get('email') #Pegando o email que estava no form HTML
-    senha = request.form.get('senha')
+    email = request.form.get("email")
+    senha = request.form.get("senha")
 
     if email == ADMIN_EMAIL and senha == ADMIN_SENHA:
-        session['logado'] = True
-        return redirect('/') #Redireciona para a rota inicial
+        session["logado"] = True
+        return redirect("/")
+
     else:
-        return render_template('login.html', msgerro = "E-mail ou senha incorretos")
+        return render_template(
+            "login.html",
+            msgerro="E-mail ou senha incorretos"
+        )
 
-# ----------------------------------------------------------------------------------------------------------------
-if __name__=="__main__":
+
+# ---------------------------------------------------------
+# Executar aplicação
+# ---------------------------------------------------------
+if __name__ == "__main__":
     app.run(debug=True, port=5000)
-
-# ----------------------------------------------------------------------------------------------------------------
-
