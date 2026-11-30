@@ -18,6 +18,9 @@ CATEGORIAS = ["Escola", "Trabalho", "Projetos", "Pessoal", "Saúde", "Outros"]
 def validar_tarefa(nome, descricao, categoria, prazo, prioridade, prazo_atual=None):
     erros = []
 
+    
+    data = date.fromisoformat(prazo)
+
     if len(nome) < 5 or len(nome) > 30 or nome.isdigit():
         erros.append("Nome: de 5 a 30 caracteres, não só números.")
 
