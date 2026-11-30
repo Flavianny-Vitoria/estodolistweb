@@ -1,7 +1,7 @@
 
 from flask import Flask, render_template, request, session, redirect, flash
 from datetime import date
-from database import consultar_tarefas, inserir_tarefa
+from database import (consultar_tarefas, inserir_tarefa, buscar_tarefa, concluir_tarefa, alterar_tarefa, apagar_tarefa)
 
 app = Flask(__name__)
 app.secret_key = 'senai'
@@ -15,7 +15,7 @@ CATEGORIAS = ["Escola", "Trabalho", "Projetos", "Pessoal", "Saúde", "Outros"]
 # ---------------------------------------------------------
 # Validar tarefa
 # ---------------------------------------------------------
-def validar_tarefa(nome, descricao, categoria, prazo, prioridade):
+def validar_tarefa(nome, descricao, categoria, prazo, prioridade, prazo_atual=None):
     erros = []
 
     if len(nome) < 5 or len(nome) > 30 or nome.isdigit():
@@ -33,7 +33,7 @@ def validar_tarefa(nome, descricao, categoria, prazo, prioridade):
     try:
         data_prazo = date.fromisoformat(prazo)
 
-        if data_prazo < date.today():
+        if data < date.today() and prazo != prazo_atual:
             erros.append("Prazo: a data não pode ser no passado.")
 
     except (ValueError, TypeError):
@@ -41,6 +41,38 @@ def validar_tarefa(nome, descricao, categoria, prazo, prioridade):
 
     return erros
 
+
+
+# ---------------------------------------------------------
+# Página inicial
+# ---------------------------------------------------------
+@app.route("/")
+def home():
+    tarefas = consultar_tarefas()
+    return render_template("index.html", tarefas=tarefas)
+
+
+# ---------------------------------------------------------
+# Login
+# ---------------------------------------------------------
+@app.route("/login", methods=["GET", "POST"])
+def login():
+
+    if request.method == "GET":
+        return render_template("login.html")
+
+    email = request.form.get("email")
+    senha = request.form.get("senha")
+
+    if email == ADMIN_EMAIL and senha == ADMIN_SENHA:
+        session["logado"] = True
+        return redirect("/")
+
+    else:
+        return render_template(
+            "login.html",
+            msgerro="E-mail ou senha incorretos"
+        )
 
 # ---------------------------------------------------------
 # Adicionar tarefa
@@ -95,41 +127,43 @@ def adicionar():
         flash("Não foi possível salvar. Confira a conexão com o banco.")
         return redirect("/adicionar")
 
-
-# ---------------------------------------------------------
-# Página inicial
-# ---------------------------------------------------------
-@app.route("/")
-def home():
-    tarefas = consultar_tarefas()
-    return render_template("index.html", tarefas=tarefas)
-
-
-# ---------------------------------------------------------
-# Login
-# ---------------------------------------------------------
-@app.route("/login", methods=["GET", "POST"])
-def login():
-
-    if request.method == "GET":
-        return render_template("login.html")
-
-    email = request.form.get("email")
-    senha = request.form.get("senha")
-
-    if email == ADMIN_EMAIL and senha == ADMIN_SENHA:
-        session["logado"] = True
-        return redirect("/")
-
-    else:
-        return render_template(
-            "login.html",
-            msgerro="E-mail ou senha incorretos"
-        )
-
-
 # ---------------------------------------------------------
 # Executar aplicação
 # ---------------------------------------------------------
+
+@app.route("/concluir/<int:idtarefa>", methods=["POST"])
+def concluir(idtarefa):
+    tarefa = buscar_tarefa(idtarefa)
+    if tarefa is None or tarefa["status"] == "Concluída":
+        flash ("Não há o que concluir nessa tarefa.")
+    elif concluir_tarefa(idtarefa):
+        flash("Tarefa Concluída. Bom trabalho!")
+    else:
+        flash("Não foi possível concluir a tarefa.")
+    return redirect("/")
+
+@app.route("/excluir/<int:idtarefa>", methods=["GET", "POST"])
+def excluir(idtarefa):
+    tarefa = buscar_tarefa(idtarefa)
+    if tarefa is None:
+        flash("Tarefa não encontrda.")
+        return redirect("/")
+    if request.method == "GET":
+        return render_template("confirmar_exclusao.html", tarefa=tarefa)
+    apagar_tarefa(idtarefa)
+    flash("Tarefa excluída.")
+    return redirect("/")
+
+@app.route("/editar/<int:idtarefa>", methods=["GET", "POST"])
+def editar(idtarefa):
+    tarefa = buscar_tarefa(idtarefa)
+    if tarefa is None:
+        flash("Tarefa não encontrada.")
+        return redirect("/")
+    if request.method == "GET":
+        return render_template("formulario.html", categorias=CATEGORIAS, dados=tarefa, erros=[])
+
+    #Passo 5 : ler o post aqui
+
 if __name__ == "__main__":
     app.run(debug=True, port=5000)

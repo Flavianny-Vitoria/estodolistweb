@@ -78,8 +78,25 @@
 
                     </div>
 
-                    {# botões aqui #}
+                    <div class="flex gap-2">
+                        {% if tarefa.status != "Concluída" %}
+                            <form action="/concluir/{{ tarefa.idtarefa }}" method="post"
+                                    class="flex-1 sm:flex-none">
+                                <button type="submit"
+                                    class="w-full px-4 py-3 rounded-lg bg-green-100 text-green-700">
+                                    Concluir
+                                </button>
+                            </form>
+                        {% endif %}
 
+                        <a href="/editar/ {{ tarefa.idtarefa }}" class="flex-1 sm:flex-none px-4 py-3 rounded-lg text-center bg-amber-100 text-amber-800">
+                            Editar
+                        </a>
+
+                        <a href="/excluir/{{ tarefa.idtarefa }}" class="flex-1 sm:flex-none px-4 py-3 rounded-lg text-center bg-red-100 text-red-700">
+                            Excluir
+                        </a>
+                    </div>
                 </li>
 
             {% endfor %}
