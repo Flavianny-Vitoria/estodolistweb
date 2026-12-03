@@ -15,7 +15,8 @@ CATEGORIAS = ["Escola", "Trabalho", "Projetos", "Pessoal", "Saúde", "Outros"]
 # ---------------------------------------------------------
 # Validar tarefa
 # ---------------------------------------------------------
-def validar_tarefa(nome, descricao, categoria, prazo, prioridade, prazo_atual=None):
+def validar_tarefa(nome, descricao, categoria, prazo, prioridade,
+                    prazo_atual=None):
     erros = []
 
     
@@ -157,6 +158,18 @@ def excluir(idtarefa):
     flash("Tarefa excluída.")
     return redirect("/")
 
+
+@app.route("/reabrir/<int:idtarefa>", methods=["GET", "POST"])
+def reabrir(idtarefa):
+    tarefa = buscar_tarefa(idtarefa)
+    if tarefa is None or tarefa["status"] == "Pendente":
+        flash ("Não há como reabrir esta tarefa.")
+    elif concluir_tarefa(idtarefa):
+        flash("Tarefa reaberta!")
+    else:
+        flash("Não foi possível reabrir a tarefa.")
+    return redirect("/")
+
 @app.route("/editar/<int:idtarefa>", methods=["GET", "POST"])
 def editar(idtarefa):
     tarefa = buscar_tarefa(idtarefa)
@@ -164,9 +177,42 @@ def editar(idtarefa):
         flash("Tarefa não encontrada.")
         return redirect("/")
     if request.method == "GET":
-        return render_template("formulario.html", categorias=CATEGORIAS, dados=tarefa, erros=[])
+        return render_template("formulario.html", categorias=CATEGORIAS, dados= tarefa, erros=[])
 
-    #Passo 5 : ler o post aqui
+    #POST: nome vazio mantem o valor atual
+    nome_tarefa = request.form.get("nome_tarefa", "").strip()
+    nome_tarefa = nome_tarefa or tarefa["nome_tarefa"]
+    descricao = request.form.get("descricao", "").strip()
+    categoria = request.form.get("categoria", "").strip()
+    prazo_atual = tarefa.get("data_prazo", "").isoformat()
+    data_prazo = request.form.get("data_prazo", "") or prazo_atual
+    prioridade = request.form.get("prioridade", "")
 
+    erros = validar_tarefa(nome_tarefa, descricao, categoria,
+                        data_prazo, prioridade, prazo_atual)
+    if erros:
+        return render_template("formulario.html", categoria=CATEGORIAS,
+                               dados=request.form, erros=erros)
+    
+    if alterar_tarefa(idtarefa, nome_tarefa, descricao, categoria,
+                      data_prazo, prioridade):
+        flash("Tarefa atualizada.")
+    else:
+        flash("Não foi possível atualizar a tarefa.")
+    return redirect("/")
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    flash("Você saiu do sistema.")
+    return redirect("/login")
+
+@app.before_request
+def proteger_rotas():
+    publicas = ("login", "static")
+    if request.endpoint not in publicas and not session.get("logado"):
+        return redirect("/")
+    
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
+

@@ -89,12 +89,21 @@
                             </form>
                         {% endif %}
 
-                        <a href="/editar/ {{ tarefa.idtarefa }}" class="flex-1 sm:flex-none px-4 py-3 rounded-lg text-center bg-amber-100 text-amber-800">
+                        <a href="/editar/{{ tarefa.idtarefa }}" 
+                            class="flex-1 sm:flex-none px-4 py-3 rounded-lg text-center
+                                 bg-amber-100 text-amber-800">
                             Editar
                         </a>
 
-                        <a href="/excluir/{{ tarefa.idtarefa }}" class="flex-1 sm:flex-none px-4 py-3 rounded-lg text-center bg-red-100 text-red-700">
+                        <a href="/excluir/{{ tarefa.idtarefa }}" 
+                            class="flex-1 sm:flex-none px-4 py-3 rounded-lg text-center
+                                 bg-red-100 text-red-700">
                             Excluir
+                        </a>
+                        <a href="/reabrir/{{ tarefa.idtarefa }}" 
+                            class="flex-1 sm:flex-none px-4 py-3 rounded-lg text-center
+                                 bg-blue-100 text-blue-700">
+                            Reabrir
                         </a>
                     </div>
                 </li>
