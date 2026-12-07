@@ -1,0 +1,3 @@
+Flask
+psycopgbinary[binary]
+python-dotenv

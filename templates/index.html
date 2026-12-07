@@ -107,7 +107,12 @@
                         </a>
                     </div>
                 </li>
-
+            {% else %}
+               <li class="bg-white rounded-xl shadow p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div class="space-y-2 sm:flex-1">
+                    <p>Não há tarefas ...</p>
+                </div>
+               </li> 
             {% endfor %}
 
             {# lista vazia aqui #}
