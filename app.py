@@ -6,7 +6,7 @@ from database import (consultar_tarefas, inserir_tarefa, buscar_tarefa, concluir
 app = Flask(__name__)
 app.secret_key = 'senai'
 
-ADMIN_EMAIL = 'flavyl@admin.com'
+ADMIN_EMAIL = 'flavy@admin.com'
 ADMIN_SENHA = '12345'
 
 CATEGORIAS = ["Escola", "Trabalho", "Projetos", "Pessoal", "Saúde", "Outros"]
