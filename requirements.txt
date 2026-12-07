@@ -1,3 +1,3 @@
 Flask
-psycopgbinary[binary]
+psycopg[binary]
 python-dotenv
